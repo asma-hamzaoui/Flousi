@@ -1,59 +1,179 @@
-# Flousi
+# Flousi - Dashboard Finances Personnelles
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.1.0.
+Un dashboard moderne et intuitif pour gérer vos finances personnelles avec une interface utilisateur élégante et des visualisations de données avancées.
 
-## Development server
+## 🎯 Fonctionnalités
 
-To start a local development server, run:
+### 📊 Vue d'ensemble des finances
+- **Revenus du mois** : Affichage du total des entrées avec évolution
+- **Dépenses du mois** : Suivi des sorties avec indicateurs de tendance
+- **Épargne** : Montant épargné avec pourcentage d'évolution
+- **Taux d'épargne** : Barre de progression visuelle
 
+### 📈 Graphiques interactifs
+- **Répartition des dépenses** : Graphique en camembert par catégorie
+  - Alimentation, Logement, Transports, Loisirs, Santé, Autres
+- **Évolution mensuelle** : Graphique linéaire revenus vs dépenses
+  - Comparaison sur 12 mois
+  - Indicateurs de tendance
+
+### 🎯 Objectifs budgétaires
+- **Suivi des objectifs** : Barres de progression pour chaque objectif
+- **Exemples inclus** :
+  - Économiser pour un voyage (€5,000)
+  - Réduire les dépenses loisirs (-20%)
+  - Créer un fonds d'urgence (€3,000)
+- **Indicateurs visuels** : ✅ pour les objectifs atteints
+
+### 💰 Investissements
+- **Répartition des placements** :
+  - Livret A (Épargne)
+  - PEA (Actions)
+  - Crypto (Risqué)
+  - Assurance Vie (Long terme)
+- **Chips colorés** pour catégoriser les investissements
+
+## 🛠️ Technologies utilisées
+
+- **Angular 20** : Framework principal
+- **Angular Material** : Composants UI modernes
+- **Chart.js** : Graphiques interactifs
+- **ng2-charts** : Intégration Chart.js avec Angular
+- **CSS Grid & Flexbox** : Layout responsive
+- **CSS Variables** : Thème personnalisable
+
+## 🚀 Installation et démarrage
+
+### Prérequis
+- Node.js (version 18 ou supérieure)
+- npm ou yarn
+
+### Installation
 ```bash
-ng serve
+# Cloner le projet
+git clone [url-du-repo]
+cd Flousi
+
+# Installer les dépendances
+npm install
+
+# Démarrer le serveur de développement
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+L'application sera accessible à l'adresse : `http://localhost:4200`
 
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
+### Build de production
 ```bash
-ng generate component component-name
+npm run build
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## 🎨 Design et UX
 
-```bash
-ng generate --help
+### Interface moderne
+- **Design glassmorphism** : Effet de verre avec flou
+- **Gradient de fond** : Dégradé violet-bleu
+- **Animations fluides** : Transitions et hover effects
+- **Responsive design** : Adapté mobile, tablette et desktop
+
+### Couleurs et thème
+- **Primaire** : Bleu Material Design (#1976d2)
+- **Accent** : Rose (#ff4081)
+- **Succès** : Vert (#4caf50)
+- **Danger** : Rouge (#f44336)
+- **Warning** : Orange (#ff9800)
+
+### Composants visuels
+- **Cartes avec ombres** : Effet de profondeur
+- **Progress bars** : Indicateurs de progression
+- **Chips colorés** : Catégorisation des investissements
+- **Graphiques interactifs** : Tooltips et légendes
+
+## 📱 Responsive Design
+
+Le dashboard s'adapte automatiquement à différentes tailles d'écran :
+
+- **Desktop** : Layout en grille avec 4 colonnes
+- **Tablette** : Réduction à 2 colonnes
+- **Mobile** : Layout en une colonne avec navigation optimisée
+
+## 🔧 Personnalisation
+
+### Modifier les données
+Les données sont définies dans `src/app/app.ts` :
+- `expensesChartData` : Données du graphique des dépenses
+- `monthlyChartData` : Données de l'évolution mensuelle
+- `expensesChartOptions` : Configuration des graphiques
+
+### Changer les couleurs
+Modifiez les variables CSS dans `src/app/app.css` :
+```css
+:root {
+  --primary-color: #1976d2;
+  --accent-color: #ff4081;
+  --success-color: #4caf50;
+  --danger-color: #f44336;
+}
 ```
 
-## Building
+## 📊 Structure des données
 
-To build the project run:
-
-```bash
-ng build
+### Exemple de données de dépenses
+```typescript
+{
+  labels: ['Alimentation', 'Logement', 'Transports', 'Loisirs', 'Santé', 'Autres'],
+  data: [450, 1200, 300, 400, 150, 300]
+}
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
+### Exemple d'objectifs
+```typescript
+{
+  name: 'Économiser pour un voyage',
+  target: 5000,
+  current: 3200,
+  percentage: 64
+}
 ```
 
-## Running end-to-end tests
+## 🎯 Roadmap
 
-For end-to-end (e2e) testing, run:
+### Fonctionnalités futures
+- [ ] Ajout/modification d'objectifs
+- [ ] Import de données bancaires
+- [ ] Notifications et alertes
+- [ ] Export des données
+- [ ] Mode sombre
+- [ ] Plus de types de graphiques
+- [ ] Intégration API bancaires
 
-```bash
-ng e2e
-```
+### Améliorations techniques
+- [ ] Tests unitaires
+- [ ] Tests d'intégration
+- [ ] Optimisation des performances
+- [ ] PWA (Progressive Web App)
+- [ ] Service Worker pour le cache
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+## 🤝 Contribution
 
-## Additional Resources
+Les contributions sont les bienvenues ! N'hésitez pas à :
+1. Fork le projet
+2. Créer une branche feature
+3. Commiter vos changements
+4. Pousser vers la branche
+5. Ouvrir une Pull Request
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## 📄 Licence
+
+Ce projet est sous licence MIT. Voir le fichier `LICENSE` pour plus de détails.
+
+## 🙏 Remerciements
+
+- Angular Team pour le framework
+- Material Design pour les composants UI
+- Chart.js pour les graphiques
+- La communauté open source
+
+---
+
+**Flousi** - Votre compagnon pour une gestion financière intelligente 💰✨

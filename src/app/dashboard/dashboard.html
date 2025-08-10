@@ -1,0 +1,358 @@
+<div class="dashboard-container" *ngIf="!isLoading">
+  <!-- Header -->
+  <mat-toolbar color="primary" class="dashboard-header">
+    <mat-icon>account_balance_wallet</mat-icon>
+    <span class="header-title">Flousi - Dashboard Finances Personnelles</span>
+    <span class="spacer"></span>
+    <!-- Notification Icon -->
+    <button mat-icon-button [matMenuTriggerFor]="notifMenu" *ngIf="moneyRequests.length > 0" matBadge="{{moneyRequests.length}}" matBadgeColor="warn" matTooltip="Notifications">
+      <mat-icon>notifications</mat-icon>
+    </button>
+    <mat-menu #notifMenu="matMenu">
+      <ng-container *ngFor="let notif of moneyRequests">
+        <div style="padding: 8px 16px; max-width: 250px; white-space: normal;">
+          <div><b>Reçu de :</b> {{ notif.fromFirstName }} {{ notif.fromLastName }}</div>
+          <div><b>Montant :</b> €{{ notif.amount }}</div>
+          <div *ngIf="notif.message"><i>{{ notif.message }}</i></div>
+          <div style="margin-top: 8px;">
+            <button mat-stroked-button color="primary" (click)="acceptMoney(notif)" style="margin-right: 4px;">Accepter</button>
+            <button mat-stroked-button color="warn" (click)="declineMoney(notif)">Refuser</button>
+          </div>
+        </div>
+        <mat-divider></mat-divider>
+      </ng-container>
+      <div *ngIf="moneyRequests.length === 0" style="padding: 8px 16px;">Aucune notification</div>
+    </mat-menu>
+    <button mat-icon-button (click)="logout()" matTooltip="Se déconnecter">
+      <mat-icon>logout</mat-icon>
+    </button>
+  </mat-toolbar>
+
+  <!-- Main Layout -->
+  <div class="dashboard-layout">
+    <!-- Sidebar Profile -->
+    <div class="sidebar">
+      <mat-card class="profile-card">
+        <mat-card-header>
+          <mat-card-title>Profil Utilisateur</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="profile-info" *ngIf="currentUser">
+            <div class="profile-avatar">
+              <mat-icon>account_circle</mat-icon>
+            </div>
+            <div class="profile-details">
+              <h3>{{ currentUser.firstName }} {{ currentUser.lastName }}</h3>
+              <p>{{ currentUser.email }}</p>
+              <p class="member-since">Membre depuis {{ currentUser.createdAt | date:'MMM yyyy' }}</p>
+            </div>
+          </div>
+          
+          <mat-divider></mat-divider>
+          
+          <div class="profile-actions">
+            <button mat-raised-button color="primary" (click)="openProfileDialog()" class="full-width">
+              <mat-icon>edit</mat-icon>
+              Modifier le profil
+            </button>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Budget Input Section -->
+      <mat-card class="budget-card">
+        <mat-card-header>
+          <mat-card-title>Configuration Budget</mat-card-title>
+          <mat-card-subtitle>Définir vos revenus mensuels</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <form [formGroup]="budgetForm" (ngSubmit)="saveBudget()" class="budget-form">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Revenus mensuels (€)</mat-label>
+              <input matInput type="number" formControlName="monthlyIncome" placeholder="3500">
+              <mat-icon matSuffix>euro_symbol</mat-icon>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Objectif d'épargne (€)</mat-label>
+              <input matInput type="number" formControlName="savingsGoal" placeholder="1000">
+              <mat-icon matSuffix>account_balance</mat-icon>
+            </mat-form-field>
+
+            <button 
+              mat-raised-button 
+              color="accent" 
+              type="submit" 
+              class="full-width"
+              [disabled]="budgetForm.invalid || isSavingBudget">
+              <mat-spinner *ngIf="isSavingBudget" diameter="20"></mat-spinner>
+              <span *ngIf="!isSavingBudget">Sauvegarder</span>
+            </button>
+          </form>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Quick Actions -->
+      <mat-card class="actions-card">
+        <mat-card-header>
+          <mat-card-title>Actions Rapides</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="quick-actions">
+            <button mat-raised-button color="primary" (click)="openExpenseDialog()" class="action-button">
+              <mat-icon>add_shopping_cart</mat-icon>
+              Ajouter Dépense
+            </button>
+            <button mat-raised-button color="accent" (click)="openTransferDialog()" class="action-button">
+              <mat-icon>send</mat-icon>
+              Transférer de l'argent
+            </button>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <!-- Transfer Dialog -->
+    <div class="transfer-dialog" *ngIf="showTransferDialog">
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title>Transférer de l'argent</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <form [formGroup]="transferForm" (ngSubmit)="sendMoney()">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Email du destinataire</mat-label>
+              <input matInput formControlName="toEmail" placeholder="Email de l'utilisateur" type="email">
+              <mat-error *ngIf="transferForm.get('toEmail')?.hasError('email') && transferForm.get('toEmail')?.touched">Email invalide</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Montant (€)</mat-label>
+              <input matInput type="number" formControlName="amount" placeholder="Montant">
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Message (optionnel)</mat-label>
+              <input matInput formControlName="message" placeholder="Message">
+            </mat-form-field>
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+              <button mat-stroked-button type="button" (click)="closeTransferDialog()">Annuler</button>
+              <button mat-raised-button color="primary" type="submit" [disabled]="transferForm.invalid || isSendingTransfer">
+                <mat-spinner *ngIf="isSendingTransfer" diameter="20"></mat-spinner>
+                <span *ngIf="!isSendingTransfer">Envoyer</span>
+              </button>
+            </div>
+          </form>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <!-- Overview Cards -->
+      <div class="overview-section">
+        <mat-card class="overview-card">
+          <mat-card-header>
+            <mat-card-title>Revenus du Mois</mat-card-title>
+            <mat-card-subtitle>Total des entrées</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="amount-display">
+              <span class="amount">€{{ monthlySummary?.totalIncome || 0 }}</span>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="overview-card">
+          <mat-card-header>
+            <mat-card-title>Dépenses du Mois</mat-card-title>
+            <mat-card-subtitle>Total des sorties</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="amount-display">
+              <span class="amount">€{{ monthlySummary?.totalExpenses || 0 }}</span>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="overview-card">
+          <mat-card-header>
+            <mat-card-title>Épargne</mat-card-title>
+            <mat-card-subtitle>Montant épargné</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="amount-display">
+              <span class="amount">€{{ monthlySummary?.savings || 0 }}</span>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="overview-card">
+          <mat-card-header>
+            <mat-card-title>Taux d'Épargne</mat-card-title>
+            <mat-card-subtitle>% des revenus</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="amount-display">
+              <span class="amount">{{ monthlySummary?.savingsRate || 0 }}%</span>
+              <mat-progress-bar mode="determinate" [value]="monthlySummary?.savingsRate || 0" class="savings-progress"></mat-progress-bar>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+
+      <!-- Charts Section -->
+      <div class="charts-section">
+        <mat-card class="chart-card">
+          <mat-card-header>
+            <mat-card-title>Répartition des Dépenses</mat-card-title>
+            <mat-card-subtitle>Par catégorie</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <canvas baseChart
+              [data]="expensesChartData"
+              [type]="'doughnut'"
+              [options]="expensesChartOptions">
+            </canvas>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="chart-card">
+          <mat-card-header>
+            <mat-card-title>Évolution Mensuelle</mat-card-title>
+            <mat-card-subtitle>Revenus vs Dépenses</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <canvas baseChart
+              [data]="monthlyChartData"
+              [type]="'line'"
+              [options]="monthlyChartOptions">
+            </canvas>
+          </mat-card-content>
+        </mat-card>
+      </div>
+
+      <!-- Personal Expenses Section -->
+      <div class="expenses-section">
+        <mat-card class="expenses-card">
+          <mat-card-header>
+            <mat-card-title>Mes Dépenses Personnelles</mat-card-title>
+            <mat-card-subtitle>Gestion de vos dépenses par catégorie</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="expenses-header">
+              <button mat-raised-button color="primary" (click)="openExpenseDialog()" class="add-expense-btn">
+                <mat-icon>add</mat-icon>
+                Nouvelle Dépense
+              </button>
+            </div>
+            
+            <div class="expenses-list" *ngIf="personalExpenses.length > 0">
+              <div class="expense-item" *ngFor="let expense of personalExpenses">
+                <div class="expense-info">
+                  <div class="expense-category">
+                    <mat-icon [style.color]="getCategoryColor(expense.category)">
+                      {{ getCategoryIcon(expense.category) }}
+                    </mat-icon>
+                    <span class="category-label">{{ getCategoryLabel(expense.category) }}</span>
+                  </div>
+                  <div class="expense-details">
+                    <h4>{{ expense.description }}</h4>
+                    <p class="expense-date">{{ expense.date | date:'dd/MM/yyyy' }}</p>
+                  </div>
+                  <div class="expense-amount">
+                    <span class="amount">€{{ expense.amount }}</span>
+                  </div>
+                </div>
+                <div class="expense-actions">
+                  <button mat-icon-button [matMenuTriggerFor]="menu" class="action-menu">
+                    <mat-icon>more_vert</mat-icon>
+                  </button>
+                  <mat-menu #menu="matMenu">
+                    <button mat-menu-item (click)="openExpenseDialog(expense)">
+                      <mat-icon>edit</mat-icon>
+                      Modifier
+                    </button>
+                    <button mat-menu-item (click)="deleteExpense(expense)" class="delete-action">
+                      <mat-icon>delete</mat-icon>
+                      Supprimer
+                    </button>
+                  </mat-menu>
+                </div>
+              </div>
+            </div>
+            
+            <div class="no-expenses" *ngIf="personalExpenses.length === 0">
+              <mat-icon>shopping_cart</mat-icon>
+              <p>Aucune dépense enregistrée</p>
+              <p>Commencez par ajouter vos premières dépenses !</p>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+
+      <!-- Goals Section -->
+      <div class="goals-section">
+        <mat-card class="goals-card">
+          <mat-card-header>
+            <mat-card-title>Objectifs Budgétaires</mat-card-title>
+            <mat-card-subtitle>Suivi des objectifs</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="goals-header">
+              <button mat-raised-button color="primary" (click)="openGoalDialog()" class="add-goal-btn">
+                <mat-icon>add</mat-icon>
+                Nouvel Objectif
+              </button>
+            </div>
+            
+            <div class="goals-list" *ngIf="goals.length > 0">
+              <div class="goal-item" *ngFor="let goal of goals" [class.completed]="getGoalProgress(goal) >= 100">
+                <div class="goal-info">
+                  <h4>{{ goal.name }}</h4>
+                  <p>Objectif: €{{ goal.targetAmount }} | Actuel: €{{ goal.currentAmount }}</p>
+                  <small *ngIf="goal.targetDate">Date cible: {{ goal.targetDate | date:'dd/MM/yyyy' }}</small>
+                </div>
+                <div class="goal-progress-container">
+                  <mat-progress-bar 
+                    mode="determinate" 
+                    [value]="getGoalProgress(goal)" 
+                    class="goal-progress"
+                    [class.completed]="getGoalProgress(goal) >= 100">
+                  </mat-progress-bar>
+                  <span class="goal-percentage">{{ getGoalProgress(goal) | number:'1.0-0' }}%</span>
+                  <span class="goal-status" *ngIf="getGoalProgress(goal) >= 100">✅</span>
+                </div>
+                <div class="goal-actions">
+                  <button mat-icon-button [matMenuTriggerFor]="goalMenu" class="action-menu">
+                    <mat-icon>more_vert</mat-icon>
+                  </button>
+                  <mat-menu #goalMenu="matMenu">
+                    <button mat-menu-item (click)="openGoalDialog(goal)">
+                      <mat-icon>edit</mat-icon>
+                      Modifier
+                    </button>
+                    <button mat-menu-item (click)="deleteGoal(goal)" class="delete-action">
+                      <mat-icon>delete</mat-icon>
+                      Supprimer
+                    </button>
+                  </mat-menu>
+                </div>
+              </div>
+            </div>
+            
+            <div class="no-goals" *ngIf="goals.length === 0">
+              <mat-icon>flag</mat-icon>
+              <p>Aucun objectif défini</p>
+              <p>Commencez par créer vos premiers objectifs !</p>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Loading Spinner -->
+<div class="loading-container" *ngIf="isLoading">
+  <mat-spinner diameter="60"></mat-spinner>
+  <p>Chargement de vos données...</p>
+</div>

@@ -1,0 +1,83 @@
+<div class="goal-dialog">
+  <h2 mat-dialog-title>
+    <mat-icon>flag</mat-icon>
+    {{ data.goal ? 'Modifier l\'objectif' : 'Nouvel objectif budgétaire' }}
+  </h2>
+
+  <form [formGroup]="goalForm" (ngSubmit)="onSubmit()">
+    <mat-dialog-content>
+      <div class="form-row">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Nom de l'objectif</mat-label>
+          <input matInput formControlName="name" placeholder="Ex: Voyage en Europe" required>
+          <mat-error *ngIf="goalForm.get('name')?.hasError('required')">
+            {{ getErrorMessage('name') }}
+          </mat-error>
+        </mat-form-field>
+      </div>
+
+      <div class="form-row">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Montant cible (€)</mat-label>
+          <input matInput type="number" formControlName="targetAmount" placeholder="5000" step="0.01" required>
+          <mat-icon matSuffix>euro_symbol</mat-icon>
+          <mat-error *ngIf="goalForm.get('targetAmount')?.hasError('required')">
+            {{ getErrorMessage('targetAmount') }}
+          </mat-error>
+          <mat-error *ngIf="goalForm.get('targetAmount')?.hasError('min')">
+            {{ getErrorMessage('targetAmount') }}
+          </mat-error>
+        </mat-form-field>
+      </div>
+
+      <div class="form-row">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Montant actuel (€)</mat-label>
+          <input matInput type="number" formControlName="currentAmount" placeholder="0" step="0.01" required>
+          <mat-icon matSuffix>account_balance</mat-icon>
+          <mat-error *ngIf="goalForm.get('currentAmount')?.hasError('required')">
+            {{ getErrorMessage('currentAmount') }}
+          </mat-error>
+          <mat-error *ngIf="goalForm.get('currentAmount')?.hasError('min')">
+            {{ getErrorMessage('currentAmount') }}
+          </mat-error>
+        </mat-form-field>
+      </div>
+
+      <div class="form-row">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Catégorie</mat-label>
+          <mat-select formControlName="category" required>
+            <mat-option *ngFor="let category of categories" [value]="category.value">
+              <mat-icon>{{ category.icon }}</mat-icon>
+              {{ category.label }}
+            </mat-option>
+          </mat-select>
+          <mat-error *ngIf="goalForm.get('category')?.hasError('required')">
+            {{ getErrorMessage('category') }}
+          </mat-error>
+        </mat-form-field>
+      </div>
+
+      <div class="form-row">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Date cible (optionnel)</mat-label>
+          <input matInput [matDatepicker]="picker" formControlName="targetDate">
+          <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+          <mat-datepicker #picker></mat-datepicker>
+        </mat-form-field>
+      </div>
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+      <button mat-button type="button" (click)="onCancel()">
+        <mat-icon>cancel</mat-icon>
+        Annuler
+      </button>
+      <button mat-raised-button color="primary" type="submit" [disabled]="goalForm.invalid">
+        <mat-icon>save</mat-icon>
+        {{ data.goal ? 'Modifier' : 'Ajouter' }}
+      </button>
+    </mat-dialog-actions>
+  </form>
+</div> 

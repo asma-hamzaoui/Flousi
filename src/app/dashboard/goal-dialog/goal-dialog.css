@@ -1,0 +1,56 @@
+.goal-dialog {
+  min-width: 400px;
+}
+
+.goal-dialog h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  color: #1976d2;
+}
+
+.form-row {
+  margin-bottom: 16px;
+}
+
+.full-width {
+  width: 100%;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+mat-dialog-content {
+  padding: 20px;
+}
+
+mat-dialog-actions {
+  padding: 16px 20px;
+  gap: 8px;
+}
+
+mat-dialog-actions button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+mat-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+mat-option mat-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 600px) {
+  .goal-dialog {
+    min-width: 300px;
+  }
+} 
