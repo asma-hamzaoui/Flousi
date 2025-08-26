@@ -220,36 +220,130 @@ export class DashboardComponent implements OnInit, OnDestroy {
         }
       });
 
-    // Charger les dépenses personnelles d'abord
-    this.financeService.getPersonalExpenses(this.currentUser.id)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (expenses) => {
-          this.personalExpenses = expenses;
-          // Mettre à jour le résumé mensuel avec les dépenses personnelles
-          this.updateMonthlySummaryWithPersonalExpenses(expenses, currentMonth);
-          this.updateMonthlyChart(); // Call the new method here
-        },
-        error: (error) => {
-          console.error('Erreur lors du chargement des dépenses personnelles:', error);
-          this.loadDefaultData();
-        }
-      });
+    // Charger les transactions pour inclure les revenus
+    if (this.currentUser) {
+      this.financeService.getTransactions(this.currentUser.id)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (transactions) => {
+            // Charger les dépenses personnelles après les transactions
+            if (this.currentUser) {
+              this.financeService.getPersonalExpenses(this.currentUser.id)
+                .pipe(takeUntil(this.destroy$))
+                .subscribe({
+                  next: (expenses) => {
+                    this.personalExpenses = expenses;
+                    // Mettre à jour le résumé mensuel avec les dépenses et transactions
+                    this.updateMonthlySummaryWithTransactions(expenses, transactions, currentMonth);
+                    this.updateMonthlyChart();
+                  },
+                  error: (error) => {
+                    console.error('Erreur lors du chargement des dépenses personnelles:', error);
+                    this.loadDefaultData();
+                  }
+                });
+            }
+          },
+          error: (error) => {
+            console.error('Erreur lors du chargement des transactions:', error);
+            // Fallback: charger seulement les dépenses personnelles
+            if (this.currentUser) {
+              this.financeService.getPersonalExpenses(this.currentUser.id)
+                .pipe(takeUntil(this.destroy$))
+                .subscribe({
+                  next: (expenses) => {
+                    this.personalExpenses = expenses;
+                    this.updateMonthlySummaryWithPersonalExpenses(expenses, currentMonth);
+                    this.updateMonthlyChart();
+                  },
+                  error: (error) => {
+                    console.error('Erreur lors du chargement des dépenses personnelles:', error);
+                    this.loadDefaultData();
+                  }
+                });
+            }
+          }
+        });
+    }
 
     // Charger les objectifs
-    this.financeService.getGoals(this.currentUser.id)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (goals) => {
-          this.goals = goals;
-        },
-        error: (error) => {
-          console.error('Erreur lors du chargement des objectifs:', error);
-          this.createDefaultGoals();
-        }
-      });
+    if (this.currentUser) {
+      this.financeService.getGoals(this.currentUser.id)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (goals) => {
+            this.goals = goals;
+          },
+          error: (error) => {
+            console.error('Erreur lors du chargement des objectifs:', error);
+            this.createDefaultGoals();
+          }
+        });
+    }
 
     this.isLoading = false;
+  }
+
+  private updateMonthlySummaryWithTransactions(expenses: PersonalExpense[], transactions: Transaction[], month: string): void {
+    // Calculer le total des dépenses personnelles pour le mois
+    const monthExpenses = expenses.filter(e => {
+      const expenseMonth = new Date(e.date).toISOString().substring(0, 7);
+      return expenseMonth === month;
+    });
+
+    const totalPersonalExpenses = monthExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+    
+    // Calculer les revenus supplémentaires des transactions pour le mois
+    const monthTransactions = transactions.filter(t => {
+      const transactionMonth = new Date(t.date).toISOString().substring(0, 7);
+      return transactionMonth === month;
+    });
+
+    const additionalIncome = monthTransactions
+      .filter(t => t.type === 'income')
+      .reduce((sum, transaction) => sum + transaction.amount, 0);
+
+    const additionalExpenses = monthTransactions
+      .filter(t => t.type === 'expense')
+      .reduce((sum, transaction) => sum + transaction.amount, 0);
+    
+    // Calculer la répartition par catégorie
+    const expensesByCategory: { [category: string]: number } = {
+      'Logement': 0,
+      'Alimentation': 0,
+      'Transports': 0,
+      'Loisirs': 0,
+      'Santé': 0,
+      'Autres': 0
+    };
+
+    monthExpenses.forEach(expense => {
+      const categoryLabel = this.getCategoryLabel(expense.category);
+      expensesByCategory[categoryLabel] += expense.amount;
+    });
+
+    // Créer ou mettre à jour le résumé mensuel
+    const baseMonthlyIncome = this.userProfile?.monthlyIncome || 3500;
+    const totalIncome = baseMonthlyIncome + additionalIncome;
+    // Pour éviter le double comptage, on utilise seulement les dépenses personnelles
+    // Les transactions de transfert sont déjà incluses dans les dépenses personnelles
+    const totalExpenses = totalPersonalExpenses;
+    const savings = totalIncome - totalExpenses;
+    const savingsRate = totalIncome > 0 ? (savings / totalIncome) * 100 : 0;
+
+    this.monthlySummary = {
+      userId: this.currentUser!.id,
+      month: month,
+      totalIncome: totalIncome,
+      totalExpenses: totalExpenses,
+      savings: savings,
+      savingsRate: savingsRate,
+      expensesByCategory: expensesByCategory,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+
+    this.updateExpensesChart(this.monthlySummary);
   }
 
   private updateMonthlySummaryWithPersonalExpenses(expenses: PersonalExpense[], month: string): void {
@@ -673,16 +767,18 @@ export class DashboardComponent implements OnInit, OnDestroy {
     if (!this.currentUser || this.transferForm.invalid) return;
     this.isSendingTransfer = true;
     const { toEmail, amount, message } = this.transferForm.value;
-    this.financeService.sendMoneyRequest(this.currentUser.id, toEmail, amount, message)
+    this.financeService.sendMoney(this.currentUser.id, toEmail, amount, message)
       .subscribe({
-        next: () => {
+        next: (result) => {
           this.isSendingTransfer = false;
           this.showTransferDialog = false;
-          this.snackBar.open('Demande de transfert envoyée !', 'Fermer', { duration: 3000 });
+          this.snackBar.open(result.message, 'Fermer', { duration: 3000 });
+          // Recharger les données pour mettre à jour les dépenses et revenus
+          this.loadUserData();
         },
-        error: () => {
+        error: (error) => {
           this.isSendingTransfer = false;
-          this.snackBar.open('Erreur lors de l\'envoi', 'Fermer', { duration: 3000 });
+          this.snackBar.open('Erreur lors de l\'envoi: ' + (error.message || 'Erreur inconnue'), 'Fermer', { duration: 3000 });
         }
       });
   }
@@ -700,12 +796,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.financeService.acceptMoneyRequest(this.currentUser.id, notif.id)
       .subscribe({
         next: () => {
-          this.snackBar.open('Argent accepté !', 'Fermer', { duration: 3000 });
+          this.snackBar.open('Argent accepté ! Les dépenses et revenus ont été mis à jour.', 'Fermer', { duration: 3000 });
           this.loadMoneyRequests();
-          this.loadUserData(); // Recharge les transactions et le résumé
+          this.loadUserData(); // Recharge les transactions, dépenses personnelles et le résumé
         },
-        error: () => {
-          this.snackBar.open('Erreur lors de l\'acceptation', 'Fermer', { duration: 3000 });
+        error: (error) => {
+          this.snackBar.open('Erreur lors de l\'acceptation: ' + (error.message || 'Erreur inconnue'), 'Fermer', { duration: 3000 });
         }
       });
   }

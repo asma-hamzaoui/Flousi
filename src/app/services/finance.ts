@@ -365,6 +365,58 @@ export class FinanceService {
     ];
   }
 
+  // --- Gestion des transferts d'argent ---
+
+  sendMoney(fromUserId: string, toEmail: string, amount: number, message?: string): Observable<{ success: boolean; message: string }> {
+    return new Observable(observer => {
+      setTimeout(() => {
+        try {
+          const users = JSON.parse(localStorage.getItem('users') || '[]');
+          const toUser = users.find((u: any) => u.email === toEmail);
+          
+          if (!toUser) {
+            observer.error('Aucun utilisateur avec cet email');
+            return;
+          }
+
+          const fromUser = users.find((u: any) => u.id === fromUserId);
+          
+          if (!fromUser) {
+            observer.error('Utilisateur expéditeur non trouvé');
+            return;
+          }
+
+          // Créer une notification de demande d'argent au lieu d'un transfert direct
+          const notifications = this.getStoredMoneyRequests(toUser.id);
+          
+          const newNotif: MoneyRequestNotification = {
+            id: this.generateId(),
+            fromUserId,
+            toUserId: toUser.id,
+            fromFirstName: fromUser.firstName,
+            fromLastName: fromUser.lastName,
+            amount,
+            message,
+            status: 'pending',
+            createdAt: new Date(),
+            updatedAt: new Date()
+          };
+
+          notifications.push(newNotif);
+          localStorage.setItem(`money_requests_${toUser.id}`, JSON.stringify(notifications));
+
+          observer.next({ 
+            success: true, 
+            message: `Demande d'envoi de ${amount}€ envoyée à ${toUser.firstName} ${toUser.lastName}. En attente de confirmation.` 
+          });
+          observer.complete();
+        } catch (error) {
+          observer.error('Erreur lors de l\'envoi de la demande');
+        }
+      }, 300);
+    });
+  }
+
   // --- Gestion des notifications de demande d'argent ---
 
   sendMoneyRequest(fromUserId: string, toEmail: string, amount: number, message?: string): Observable<MoneyRequestNotification> {
@@ -474,7 +526,22 @@ export class FinanceService {
         senderTransactions.push(senderTransaction);
         localStorage.setItem(`transactions_${updatedNotif.fromUserId}`, JSON.stringify(senderTransactions));
 
-        // 5. Sauvegarder la notification mise à jour
+        // 5. Ajouter la dépense personnelle pour l'expéditeur (pour les catégories)
+        const senderExpenses = this.getStoredPersonalExpenses(updatedNotif.fromUserId);
+        const senderPersonalExpense: PersonalExpense = {
+          id: this.generateId(),
+          userId: updatedNotif.fromUserId,
+          category: 'autres',
+          amount: updatedNotif.amount,
+          description: `Transfert envoyé à ${toUser.firstName} ${toUser.lastName}`,
+          date: new Date(),
+          createdAt: new Date(),
+          updatedAt: new Date()
+        };
+        senderExpenses.push(senderPersonalExpense);
+        localStorage.setItem(`personal_expenses_${updatedNotif.fromUserId}`, JSON.stringify(senderExpenses));
+
+        // 6. Sauvegarder la notification mise à jour
         localStorage.setItem(`money_requests_${userId}`, JSON.stringify(notifications));
 
         observer.next(updatedNotif);
